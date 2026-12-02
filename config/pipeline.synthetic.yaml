@@ -1,0 +1,59 @@
+# Offline configuration: simulated games in the real MLB feed schema.
+# Used by CI, by `make demo`, and by the end-to-end test. No network required.
+
+project:
+  focus_team_id: 147
+  focus_team_retro_code: NYA
+
+ingest:
+  base_url: https://statsapi.mlb.com
+  seasons: [2023, 2024, 2025]
+  game_types: [R]
+  team_id: null
+  max_workers: 1
+  min_request_interval_s: 0.0
+  timeout_s: 30
+  max_retries: 0
+  store_full_payload: true
+  user_agent: "pinstripe-analytics/0.1 (synthetic)"
+
+synthetic:
+  seasons: [2023, 2024, 2025]
+  games_per_team: 40          # each team plays this many games per simulated season
+  seed: 7
+  write_retrosheet: true      # also emit Retrosheet-format game logs so the reconciliation test runs
+
+retrosheet:
+  base_url: https://www.retrosheet.org/gamelogs
+  years: [2023, 2024, 2025]
+
+paths:
+  landing_dir: data/synthetic/landing
+  artifacts_dir: data/synthetic/artifacts
+
+warehouse:
+  path: data/synthetic/pinstripe.duckdb
+
+modeling:
+  min_seasons_for_temporal_split: 3
+  calibration_holdout_frac: 0.5
+  bootstrap_iterations: 50
+  random_seed: 7
+  hgb_grid:
+    - {learning_rate: 0.1, max_leaf_nodes: 15, min_samples_leaf: 100, l2_regularization: 1.0}
+  hgb_max_iter: 150
+  score_mode: oof
+  selection:
+    # Champion = best overall validation log loss among models within `tolerance` (relative)
+    # of the best model on each guardrail slice. See modeling/train.py:select_champion.
+    guardrail_slices: [late_and_close, extra_innings]
+    tolerance: 0.02
+
+dbt:
+  project_dir: transform
+  profiles_dir: transform
+  vars:
+    reliever_min_appearances: 3
+    high_leverage_threshold: 1.5
+    leverage_shrinkage_pseudo_count: 30
+    team_form_prior_games: 25

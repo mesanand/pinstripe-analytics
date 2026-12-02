@@ -1,0 +1,56 @@
+name: pinstripe
+version: "0.1.0"
+config-version: 2
+profile: pinstripe
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  focus_team_id: 147                 # New York Yankees
+  ghost_runner_first_season: 2020    # automatic runner on 2B in regular-season extra innings
+  team_form_prior_games: 25          # pseudo-games of .500 shrinkage for in-season team form
+  reliever_min_appearances: 20       # qualification threshold for bullpen alignment
+  high_leverage_threshold: 1.5       # Tango's conventional "high leverage" cut-off
+  leverage_shrinkage_pseudo_count: 30
+  leverage_score_diff_cap: 4         # Tango-style LI table buckets run differential at +/-4
+
+models:
+  pinstripe:
+    +materialized: view
+    staging:
+      +schema: staging
+      +materialized: view
+      ml:
+        +tags: ["post_model"]
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+      post_model:
+        +tags: ["post_model"]
+    marts:
+      core:
+        +schema: marts
+        +materialized: table
+      history:
+        +schema: marts
+        +materialized: table
+      ml:
+        +schema: ml_features
+        +materialized: table
+      analytics:
+        +schema: analytics
+        +materialized: table
+        +tags: ["post_model"]
+
+seeds:
+  pinstripe:
+    +schema: reference
+
+data_tests:
+  pinstripe:
+    +severity: error

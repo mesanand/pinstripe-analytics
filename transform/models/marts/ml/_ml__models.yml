@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: ml_wp_features
+    description: >
+      Model-ready win-probability features, one row per plate appearance.
+      Contract-enforced: the training code depends on these exact names and types.
+      `target_runs_rest_of_half` is a target for the run-expectancy encoder,
+      never a model input; `home_win` is the label.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: play_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: game_pk
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: season
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: at_bat_index
+        data_type: integer
+      - name: inning
+        data_type: integer
+      - name: is_bottom
+        data_type: integer
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: outs
+        data_type: integer
+      - name: on_1b
+        data_type: integer
+      - name: on_2b
+        data_type: integer
+      - name: on_3b
+        data_type: integer
+      - name: base_state
+        data_type: integer
+      - name: home_score_diff
+        data_type: integer
+      - name: scheduled_innings
+        data_type: integer
+      - name: half_innings_left
+        data_type: integer
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 18
+      - name: is_extra_innings
+        data_type: integer
+      - name: is_ghost_runner_half
+        data_type: integer
+      - name: home_form_win_pct
+        data_type: double
+      - name: away_form_win_pct
+        data_type: double
+      - name: form_run_diff_pg_gap
+        data_type: double
+      - name: target_runs_rest_of_half
+        data_type: integer
+      - name: home_win
+        data_type: integer
+        constraints: [{type: not_null}]

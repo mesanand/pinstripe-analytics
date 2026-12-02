@@ -1,0 +1,32 @@
+mlb_team_id,abbreviation,team_name,league,retro_team_code,first_season,last_season
+108,LAA,Los Angeles Angels,AL,ANA,1997,9999
+109,AZ,Arizona Diamondbacks,NL,ARI,1998,9999
+110,BAL,Baltimore Orioles,AL,BAL,1954,9999
+111,BOS,Boston Red Sox,AL,BOS,1901,9999
+112,CHC,Chicago Cubs,NL,CHN,1876,9999
+113,CIN,Cincinnati Reds,NL,CIN,1882,9999
+114,CLE,Cleveland Guardians,AL,CLE,1901,9999
+115,COL,Colorado Rockies,NL,COL,1993,9999
+116,DET,Detroit Tigers,AL,DET,1901,9999
+117,HOU,Houston Astros,AL,HOU,1962,9999
+118,KC,Kansas City Royals,AL,KCA,1969,9999
+119,LAD,Los Angeles Dodgers,NL,LAN,1958,9999
+120,WSH,Washington Nationals,NL,WAS,2005,9999
+121,NYM,New York Mets,NL,NYN,1962,9999
+133,ATH,Athletics,AL,OAK,1968,2024
+133,ATH,Athletics,AL,ATH,2025,9999
+134,PIT,Pittsburgh Pirates,NL,PIT,1887,9999
+135,SD,San Diego Padres,NL,SDN,1969,9999
+136,SEA,Seattle Mariners,AL,SEA,1977,9999
+137,SF,San Francisco Giants,NL,SFN,1958,9999
+138,STL,St. Louis Cardinals,NL,SLN,1892,9999
+139,TB,Tampa Bay Rays,AL,TBA,1998,9999
+140,TEX,Texas Rangers,AL,TEX,1972,9999
+141,TOR,Toronto Blue Jays,AL,TOR,1977,9999
+142,MIN,Minnesota Twins,AL,MIN,1961,9999
+143,PHI,Philadelphia Phillies,NL,PHI,1883,9999
+144,ATL,Atlanta Braves,NL,ATL,1966,9999
+145,CWS,Chicago White Sox,AL,CHA,1901,9999
+146,MIA,Miami Marlins,NL,MIA,1993,9999
+147,NYY,New York Yankees,AL,NYA,1903,9999
+158,MIL,Milwaukee Brewers,NL,MIL,1970,9999

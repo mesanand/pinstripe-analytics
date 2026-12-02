@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: fct_pa_win_probability
+    description: Scored plate appearances with pre/post WP, WPA (home, batting team, pitcher) and Leverage Index.
+    columns:
+      - name: play_id
+        data_tests: [unique, not_null]
+      - name: leverage_index
+        data_tests: [not_null]
+      - name: pre_home_wp
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: fct_pitching_appearances
+    description: Pitcher appearances with entry leverage (gmLI), leverage faced (pLI) and WPA.
+    columns:
+      - name: appearance_id
+        data_tests: [unique, not_null]
+      - name: entry_leverage_index
+        data_tests: [not_null]
+
+  - name: mart_bullpen_usage
+    description: Reliever-season usage, skill and value. Feeds the bullpen page of the dashboard.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "season || '-' || team_id || '-' || pitcher_id"
+    columns:
+      - name: high_leverage_share
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: mart_team_bullpen_alignment
+    description: Team-season leverage alignment (Spearman of reliever K-BB% vs entry LI) and bullpen WPA.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "season || '-' || team_id"
+    columns:
+      - name: leverage_alignment
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: -1.0001
+                max_value: 1.0001

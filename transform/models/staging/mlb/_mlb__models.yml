@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: stg_mlb__schedule
+    description: >
+      De-duplicated schedule: one row per game_pk, keeping the listing that
+      reached a final state. `was_postponed` records whether the game was
+      ever listed as postponed.
+    columns:
+      - name: game_pk
+        data_tests: [unique, not_null]
+      - name: game_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["R", "F", "D", "L", "W", "S", "E", "A"]
+      - name: coded_game_state
+        data_tests: [not_null]
+
+  - name: stg_mlb__games
+    description: One row per game from the live feed (game metadata + final line score).
+    columns:
+      - name: game_pk
+        data_tests: [unique, not_null]
+      - name: home_team_id
+        data_tests: [not_null]
+      - name: away_team_id
+        data_tests:
+          - not_null
+          - expression_is_true:
+              arguments:
+                expression: "away_team_id <> home_team_id"
+      - name: scheduled_innings
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [5, 6, 7, 9]
+                quote: false
+      - name: home_runs
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 40
+
+  - name: stg_mlb__plays
+    description: >
+      One row per plate appearance flattened from liveData.plays.allPlays.
+      Post-play state only (outs_after, *_score_after, runner_on_*_after).
+    columns:
+      - name: play_id
+        description: "Surrogate key: game_pk + zero-padded atBatIndex."
+        data_tests: [unique, not_null]
+      - name: game_pk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_mlb__games')
+                field: game_pk
+      - name: at_bat_index
+        data_tests: [not_null]
+      - name: inning
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 30
+      - name: outs_after
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 3
+      - name: pitcher_id
+        data_tests: [not_null]
+      - name: batter_id
+        data_tests: [not_null]

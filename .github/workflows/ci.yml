@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dashboard,dev]"
+      - name: Lint
+        run: ruff check src tests dashboard
+      - name: Unit tests
+        run: python -m pytest -q
+
+  pipeline-synthetic:
+    # Runs the real pipeline end to end on simulated, MLB-schema data:
+    # simulate -> load -> dbt build (pre) -> train -> score -> dbt build (post).
+    # No network access to the MLB API is needed, so CI is deterministic.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: lint-and-unit
+    env:
+      PINSTRIPE_CONFIG: config/pipeline.synthetic.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dashboard,dev]"
+      - name: dbt parse (catch YAML/Jinja errors early)
+        run: dbt parse --project-dir transform --profiles-dir transform
+      - name: Full pipeline on synthetic data
+        run: pinstripe run --synthetic
+      - name: Incremental re-run is a no-op
+        run: pinstripe transform --stage pre
+      - name: End-to-end tests (incl. dashboard render)
+        run: python -m pytest -q -m slow
+      - name: Generate dbt docs
+        env:
+          PINSTRIPE_DUCKDB_PATH: ${{ github.workspace }}/data/synthetic/pinstripe.duckdb
+        run: dbt docs generate --project-dir transform --profiles-dir transform
+      - name: Upload model run + dbt docs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-run
+          path: |
+            data/synthetic/artifacts/models
+            transform/target/catalog.json
+            transform/target/manifest.json
+            transform/target/index.html
+          if-no-files-found: warn

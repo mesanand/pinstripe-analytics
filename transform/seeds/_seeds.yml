@@ -1,0 +1,29 @@
+version: 2
+
+seeds:
+  - name: team_xref
+    description: >
+      Conformed team crosswalk between MLB Stats API team ids and Retrosheet
+      team codes. Type-2 style validity ranges (first_season/last_season)
+      handle code changes such as the Athletics moving from OAK to ATH in 2025.
+      Ranges before 1990 only matter for the Retrosheet history mart and
+      cover the current franchise code, not every historical relocation.
+    config:
+      column_types:
+        mlb_team_id: integer
+        first_season: integer
+        last_season: integer
+    columns:
+      - name: mlb_team_id
+        data_tests: [not_null]
+      - name: retro_team_code
+        data_tests: [not_null]
+      - name: league
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["AL", "NL"]
+    data_tests:
+      - expression_is_true:
+          arguments:
+            expression: "first_season <= last_season"

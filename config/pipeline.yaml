@@ -1,0 +1,57 @@
+# Pipeline configuration for real MLB data.
+# Every path is relative to the repository root unless absolute.
+# Any key can be overridden with an environment variable of the form
+# PINSTRIPE__SECTION__KEY (for example PINSTRIPE__WAREHOUSE__PATH=/tmp/x.duckdb).
+
+project:
+  focus_team_id: 147          # New York Yankees (MLB Stats API team id)
+  focus_team_retro_code: NYA  # Retrosheet team code for the Yankees
+
+ingest:
+  base_url: https://statsapi.mlb.com
+  seasons: [2022, 2023, 2024, 2025, 2026]
+  game_types: [R]             # Regular season only; see ARCHITECTURE.md for why
+  team_id: null               # null = league-wide (needed to train a WP model); set 147 for Yankees only
+  max_workers: 4              # Concurrent feed downloads. Be polite: this is a free public API.
+  min_request_interval_s: 0.15
+  timeout_s: 30
+  max_retries: 5
+  store_full_payload: true    # Keep the untrimmed feed in the landing zone so it can be replayed later
+  user_agent: "pinstripe-analytics/0.1 (portfolio project; contact: see README)"
+
+retrosheet:
+  base_url: https://www.retrosheet.org/gamelogs
+  years: [2022, 2023, 2024, 2025]   # 2026 game logs are not published yet
+
+paths:
+  landing_dir: data/landing
+  artifacts_dir: artifacts
+
+warehouse:
+  path: data/warehouse/pinstripe.duckdb
+
+modeling:
+  min_seasons_for_temporal_split: 3
+  calibration_holdout_frac: 0.5      # share of validation games used to fit isotonic calibration
+  bootstrap_iterations: 300
+  random_seed: 20261129
+  hgb_grid:
+    - {learning_rate: 0.05, max_leaf_nodes: 31, min_samples_leaf: 200, l2_regularization: 1.0}
+    - {learning_rate: 0.05, max_leaf_nodes: 63, min_samples_leaf: 500, l2_regularization: 1.0}
+    - {learning_rate: 0.10, max_leaf_nodes: 31, min_samples_leaf: 1000, l2_regularization: 0.0}
+  hgb_max_iter: 600
+  score_mode: oof                    # oof = leave-one-season-out scoring for descriptive marts
+  selection:
+    # Champion = best overall validation log loss among models within `tolerance` (relative)
+    # of the best model on each guardrail slice. See modeling/train.py:select_champion.
+    guardrail_slices: [late_and_close, extra_innings]
+    tolerance: 0.02
+
+dbt:
+  project_dir: transform
+  profiles_dir: transform
+  vars:
+    reliever_min_appearances: 20
+    high_leverage_threshold: 1.5
+    leverage_shrinkage_pseudo_count: 30
+    team_form_prior_games: 25

@@ -1,0 +1,33 @@
+version: 2
+
+sources:
+  - name: ml
+    description: >
+      Model outputs written by `pinstripe score` / `pinstripe train`. These
+      tables exist only after the modeling step runs, which is why everything
+      downstream of them is tagged `post_model` and built in a second dbt pass.
+    schema: ml
+    tags: ["post_model"]
+    tables:
+      - name: pa_win_probability
+        description: Pre-plate-appearance home-team win probability for every scored plate appearance.
+        columns:
+          - name: game_pk
+            data_tests: [not_null]
+          - name: pre_home_wp
+            data_tests:
+              - not_null
+              - accepted_range:
+                  arguments:
+                    min_value: 0
+                    max_value: 1
+        data_tests:
+          - unique:
+              arguments:
+                column_name: "game_pk || '-' || at_bat_index"
+      - name: model_runs
+        description: One row per training run, with the selected champion and the split used.
+      - name: model_metrics
+        description: Long-format evaluation metrics (model x split x slice x metric) with bootstrap CIs.
+      - name: calibration_bins
+        description: Reliability-diagram bins per model and split.

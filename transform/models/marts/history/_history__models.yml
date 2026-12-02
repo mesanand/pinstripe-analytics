@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: mart_team_season_history
+    description: >
+      Team-season W-L, runs, Pythagorean expectation and luck (wins above
+      Pythagorean), reconciled across Retrosheet and the MLB Stats API.
+    columns:
+      - name: team_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_teams')
+                field: team_id
+      - name: record_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["both", "retrosheet", "mlb_api"]
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "season || '-' || team_id"

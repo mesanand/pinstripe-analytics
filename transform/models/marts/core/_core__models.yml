@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: dim_teams
+    description: Conformed team dimension (MLB team id <-> Retrosheet code), one row per franchise.
+    columns:
+      - name: team_id
+        data_tests: [unique, not_null]
+
+  - name: dim_players
+    description: Players seen as batters or pitchers, latest name.
+    columns:
+      - name: player_id
+        data_tests: [unique, not_null]
+
+  - name: dim_games
+    description: One row per game with focus-team convenience flags.
+    columns:
+      - name: game_pk
+        data_tests: [unique, not_null]
+      - name: home_team_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_teams')
+                field: team_id
+      - name: away_team_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_teams')
+                field: team_id
+
+  - name: fct_plate_appearances
+    description: >
+      Plate-appearance fact with reconstructed pre-play state, play outcome,
+      point-in-time team form and the game-outcome label. Incremental by load time.
+    columns:
+      - name: play_id
+        data_tests: [unique, not_null]
+      - name: game_pk
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_games')
+                field: game_pk
+      - name: batter_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_players')
+                field: player_id
+      - name: pitcher_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_players')
+                field: player_id
+      - name: home_form_win_pct
+        data_tests: [not_null]
+      - name: away_form_win_pct
+        data_tests: [not_null]

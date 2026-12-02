@@ -1,0 +1,9 @@
+pinstripe:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      # Set by the pipeline from config (warehouse.path). Default works when run from transform/.
+      path: "{{ env_var('PINSTRIPE_DUCKDB_PATH', '../data/warehouse/pinstripe.duckdb') }}"
+      schema: main
+      threads: 2

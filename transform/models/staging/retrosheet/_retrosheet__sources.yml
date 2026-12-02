@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: retrosheet
+    description: >
+      Retrosheet game logs (https://www.retrosheet.org/gamelogs/glfields.txt),
+      all 161 fields loaded as VARCHAR by `pinstripe retrosheet`.
+      The information used here was obtained free of charge from and is
+      copyrighted by Retrosheet. Interested parties may contact Retrosheet at
+      "www.retrosheet.org".
+    schema: raw
+    tables:
+      - name: game_logs
+        identifier: retrosheet_game_logs
+        columns:
+          - name: game_date
+            data_tests: [not_null]
+          - name: home_team
+            data_tests: [not_null]
+          - name: visiting_team
+            data_tests: [not_null]

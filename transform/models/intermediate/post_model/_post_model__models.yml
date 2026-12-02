@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: int_plays__win_probability
+    description: Plate appearances with pre/post home win probability and WPA.
+    columns:
+      - name: play_id
+        data_tests: [unique, not_null]
+      - name: post_home_wp
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: int_leverage__state_table
+    description: Empirical, shrunk Leverage Index by (inning, half, outs, base state, capped score diff).
+    columns:
+      - name: leverage_index
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 15
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "inning_bucket || '-' || is_bottom || '-' || outs_before || '-' || base_state_before || '-' || score_diff_bucket"

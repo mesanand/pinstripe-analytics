@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: stg_ml__pa_win_probability
+    description: Model-scored pre-PA home win probability, keyed to the same play_id as stg_mlb__plays.
+    columns:
+      - name: play_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_plate_appearances')
+                field: play_id

@@ -1,0 +1,27 @@
+# data: landing zone, warehouse, simulated data are all reproducible from code
+data/
+artifacts/
+
+# dbt
+transform/target/
+transform/logs/
+transform/dbt_packages/
+transform/.user.yml
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/
+
+# secrets (none are needed, keep it that way)
+.env

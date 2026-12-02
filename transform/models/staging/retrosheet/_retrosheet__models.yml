@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: stg_retrosheet__game_logs
+    description: Typed Retrosheet game logs, one row per game.
+    columns:
+      - name: retro_game_id
+        description: "Natural key: home team code + date + game number (0 = single game, 1/2 = doubleheader)."
+        data_tests: [unique, not_null]
+      - name: home_score
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 0
+      - name: game_number
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3]
+                quote: false
