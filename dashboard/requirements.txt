@@ -1,0 +1,7 @@
+# Streamlit Community Cloud installs this for dashboard/app.py.
+# The hosted app reads a serving file (pinstripe export-serving) via PINSTRIPE_DUCKDB_PATH,
+# so it does not need the pipeline package or dbt.
+streamlit>=1.35
+altair>=5.2
+duckdb>=1.1
+pandas>=2.1

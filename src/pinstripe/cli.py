@@ -7,7 +7,8 @@ Commands
     load        Load the landing zone into the DuckDB raw schema
     transform   Run dbt (--stage pre | post | all)
     train       Train and evaluate win-probability models, select a champion
-    score       Score every plate appearance with the champion model
+    score       Score every plate appearance with the champion model (--new-only: just unscored ones)
+    export-serving  Write a slim DuckDB with only what the dashboard reads
     run         Everything above, in order (use --synthetic for an offline demo)
 """
 
@@ -45,6 +46,11 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("train", help="Train/evaluate models and select a champion")
     sc = sub.add_parser("score", help="Score plate appearances")
     sc.add_argument("--mode", choices=["oof", "champion"], default=None)
+    sc.add_argument("--new-only", action="store_true",
+                    help="Score only plate appearances without a score yet (champion model, append)")
+
+    srv = sub.add_parser("export-serving", help="Write a slim read-only DuckDB for the deployed dashboard")
+    srv.add_argument("--out", default=None, help="Output path (default: <warehouse dir>/pinstripe_serving.duckdb)")
 
     run = sub.add_parser("run", help="Run the whole pipeline")
     run.add_argument("--synthetic", action="store_true", help="Use simulated data (no network)")
@@ -98,7 +104,11 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "score":
         from pinstripe.modeling.score import score
 
-        score(settings, mode=args.mode)
+        score(settings, mode=args.mode, new_only=args.new_only)
+    elif args.command == "export-serving":
+        from pinstripe.serving import export_serving
+
+        export_serving(settings, out=args.out)
     elif args.command == "run":
         pipeline.run_all(settings, synthetic=args.synthetic, skip_extract=args.skip_extract)
     return 0

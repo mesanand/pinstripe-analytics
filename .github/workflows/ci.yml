@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -22,7 +23,7 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[dashboard,dev]"
       - name: Lint
-        run: ruff check src tests dashboard
+        run: ruff check src tests dashboard scripts
       - name: Unit tests
         run: python -m pytest -q
 
@@ -49,6 +50,10 @@ jobs:
         run: pinstripe run --synthetic
       - name: Incremental re-run is a no-op
         run: pinstripe transform --stage pre
+      - name: Incremental scoring is a no-op
+        run: pinstripe score --new-only
+      - name: Serving export
+        run: pinstripe export-serving
       - name: End-to-end tests (incl. dashboard render)
         run: python -m pytest -q -m slow
       - name: Generate dbt docs
@@ -66,3 +71,31 @@ jobs:
             transform/target/manifest.json
             transform/target/index.html
           if-no-files-found: warn
+
+  docs-pages:
+    # Publishes the dbt docs site (lineage, model + column docs, tests) to GitHub Pages.
+    # One-time setup: Settings -> Pages -> Source: "GitHub Actions".
+    # Built from the synthetic warehouse: the schema and lineage are identical to the real one.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: pipeline-synthetic
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: synthetic-run
+          path: run
+      - name: Assemble static site
+        run: |
+          mkdir -p site
+          cp run/transform/target/index.html run/transform/target/manifest.json run/transform/target/catalog.json site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

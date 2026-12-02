@@ -2,7 +2,7 @@
 PYTHON ?= python
 SYN := PINSTRIPE_CONFIG=config/pipeline.synthetic.yaml
 
-.PHONY: help install demo all extract retrosheet load transform train score dashboard dashboard-demo test test-all lint docs clean clean-synthetic
+.PHONY: help install demo all extract retrosheet load transform train score score-new export-serving dashboard dashboard-demo test test-all lint docs clean clean-synthetic
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -43,6 +43,12 @@ train:  ## Train + evaluate models, register champion
 score:  ## Score all plate appearances (leave-one-season-out)
 	pinstripe score
 
+score-new:  ## Score only unscored plate appearances with the champion (incremental)
+	pinstripe score --new-only
+
+export-serving:  ## Slim DuckDB with only what the dashboard reads (for deployment)
+	pinstripe export-serving
+
 dashboard:  ## Dashboard on the real-data warehouse
 	streamlit run dashboard/app.py
 
@@ -53,7 +59,7 @@ test-all:  ## Unit + end-to-end tests
 	$(PYTHON) -m pytest -m "slow or not slow"
 
 lint:  ## Ruff lint
-	ruff check src tests dashboard
+	ruff check src tests dashboard scripts
 
 docs:  ## dbt docs site for the real-data warehouse (serve with: dbt docs serve --project-dir transform)
 	PINSTRIPE_DUCKDB_PATH=$(CURDIR)/data/warehouse/pinstripe.duckdb dbt docs generate --project-dir transform --profiles-dir transform

@@ -4,6 +4,10 @@
 
 Reads the DuckDB warehouse read-only. The path comes from $PINSTRIPE_DUCKDB_PATH,
 else from the pipeline config ($PINSTRIPE_CONFIG or config/pipeline.yaml).
+
+For a hosted deployment, $PINSTRIPE_DUCKDB_PATH may be an https:// URL to a
+serving file built by `pinstripe export-serving` (e.g. a GitHub release asset);
+it is downloaded once per process and cached.
 """
 
 from __future__ import annotations
@@ -22,9 +26,24 @@ import data  # noqa: E402
 st.set_page_config(page_title="Pinstripe Analytics", page_icon="⚾", layout="wide")
 
 
+@st.cache_resource(show_spinner="Downloading warehouse...")
+def _download(url: str) -> str:
+    import tempfile
+    import urllib.request
+
+    target = Path(tempfile.gettempdir()) / "pinstripe_serving.duckdb"
+    tmp = target.with_suffix(".part")
+    with urllib.request.urlopen(url, timeout=120) as resp, tmp.open("wb") as fh:  # noqa: S310 (operator-set URL)
+        while chunk := resp.read(1 << 20):
+            fh.write(chunk)
+    os.replace(tmp, target)
+    return str(target)
+
+
 def _warehouse_path() -> str:
-    if os.environ.get("PINSTRIPE_DUCKDB_PATH"):
-        return os.environ["PINSTRIPE_DUCKDB_PATH"]
+    configured = os.environ.get("PINSTRIPE_DUCKDB_PATH")
+    if configured:
+        return _download(configured) if configured.startswith("https://") else configured
     from pinstripe.config import load_settings
 
     return str(load_settings().warehouse_path)

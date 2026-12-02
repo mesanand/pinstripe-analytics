@@ -22,7 +22,7 @@ Retrosheet ────┘   (gz JSON)   (DuckDB)│  marts       │   train/sc
 | Model (held-out 2026 season) | log loss **0.470** (95% game-clustered CI 0.459–0.485) · Brier **0.158** (**37% skill** over a constant home-field baseline) · AUC **0.850** · calibration error **1.0%** |
 | vs. baselines | beats the empirical "Tango table" lookup by 0.0043 log loss (CI excludes 0); ties a 7-feature logistic model overall but is **2.5% better late-and-close** and **8% better in extra innings**, the states that drive leverage |
 | Leverage Index | PA-weighted mean exactly 1.00; key cells line up with Tango's published tables (bottom 9th, tied, bases empty: 2.8) |
-| Yankees finding | Bullpen "leverage alignment" (rank correlation of reliever K-BB% with leverage on entry) rose from **0.06 in 2022 (28th of 30)** to **0.62 in 2026 (8th of 30)**; the top three relievers took **58%** of high-leverage outings in 2026 vs. 20% in 2024 |
+| Yankees finding | Bullpen "leverage alignment" (rank correlation of reliever K-BB% with leverage on entry) rose from **0.05 in 2022 (28th of 30)** to **0.62 in 2026 (8th of 30)**; the top three relievers took **58%** of high-leverage outings in 2026 vs. 20% in 2024 |
 
 Full methodology and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md). Status and next steps: [HANDOFF.md](HANDOFF.md).
 
@@ -65,15 +65,44 @@ The first `extract` downloads ~12,000 game feeds (about 30 minutes at a polite ~
 - **Model card**: leaderboard (selected on validation, reported on the held-out season with CIs), reliability diagram, Leverage Index heat map.
 - **Franchise history**: wins vs. Pythagorean expectation, reconciled across both sources.
 
+Screenshots from the real-data warehouse (2026 season, champion run `20261201T214338Z-833ae4`;
+regenerate with `python scripts/capture_screenshots.py --warehouse data/warehouse/pinstripe_serving.duckdb`):
+
+| Game explorer | Bullpen leverage |
+|---|---|
+| ![Game explorer](docs/img/game-explorer.png) | ![Bullpen leverage](docs/img/bullpen-leverage.png) |
+| **Model card** | **Franchise history** |
+| ![Model card](docs/img/model-card.png) | ![Franchise history](docs/img/franchise-history.png) |
+
+### Deploying the dashboard
+
+The full warehouse is hundreds of MB; the dashboard needs a few. `pinstripe export-serving` writes
+`data/warehouse/pinstripe_serving.duckdb` with only the tables the dashboard reads (play-level data
+for the focus team's games only). Point the app at it with `PINSTRIPE_DUCKDB_PATH`, which may be a
+local path or an `https://` URL (downloaded once per process).
+
+On Streamlit Community Cloud: entry point `dashboard/app.py` (dependencies in `dashboard/requirements.txt`),
+and set `PINSTRIPE_DUCKDB_PATH` in the app's secrets to the `serving-latest` release asset URL that the
+nightly workflow publishes.
+
+## Nightly refresh
+
+`.github/workflows/nightly.yml` runs daily during the season: `extract` (current season, skips landed games)
+-> `load` (checksum-incremental) -> dbt pass 1 (incremental fact) -> `dbt source freshness` ->
+`score --new-only` (champion model, appends only unscored plate appearances) -> dbt pass 2 -> `export-serving`.
+Landing zone, warehouse and model registry persist in the Actions cache; the first run backfills and trains.
+Set the repository variable `PUBLISH_SERVING=true` to publish the serving file for the hosted dashboard.
+Run it by hand with `retrain` checked to retrain and re-score every season.
+
 ## Testing
 
 ```bash
 make test        # 43 fast unit tests (no network, ~10 s)
-make test-all    # + 4 end-to-end tests: full pipeline on simulated data and a headless render of every dashboard page
+make test-all    # + 6 end-to-end tests: full pipeline on simulated data and a headless render of every dashboard page
 make lint        # ruff
 ```
 
-dbt tests run inside `dbt build`: generic tests (unique, not_null, relationships, accepted values/ranges), an enforced model contract on the ML feature table, two dbt unit tests for the trickiest SQL (pre-play state reconstruction, extra-inning automatic runner), and singular tests for business invariants: final play score equals line score, WPA sums to outcome minus pregame WP for every game, mean Leverage Index is 1, and cross-source W-L reconciliation. CI (`.github/workflows/ci.yml`) runs lint, unit tests, and the whole pipeline on simulated data.
+dbt tests run inside `dbt build`: generic tests (unique, not_null, relationships, accepted values/ranges), an enforced model contract on the ML feature table, two dbt unit tests for the trickiest SQL (pre-play state reconstruction, extra-inning automatic runner), and singular tests for business invariants: final play score equals line score, WPA sums to outcome minus pregame WP for every game, mean Leverage Index is 1, and cross-source W-L reconciliation. CI (`.github/workflows/ci.yml`) runs lint, unit tests, and the whole pipeline on simulated data, then publishes the dbt docs site to GitHub Pages.
 
 ## Project layout
 
@@ -84,6 +113,7 @@ src/pinstripe/
   synthetic/            simulator that writes MLB-schema landing files
   modeling/             features, candidate models, evaluation, train, score, registry
   pipeline.py, cli.py   orchestration + `pinstripe` command
+  serving.py            slim read-only export for the deployed dashboard
 transform/              dbt project: staging -> intermediate -> marts (core, history, ml, analytics)
 dashboard/              Streamlit app + its queries
 tests/                  pytest suite

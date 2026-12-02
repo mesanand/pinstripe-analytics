@@ -92,7 +92,7 @@ Paired, game-clustered differences for the champion: −0.0043 vs. lookup (95% C
 
 - **WPA.** Post-play WP is the next PA's pre-play WP (or the final outcome after the last play). WPA therefore telescopes: per game it sums to outcome minus pregame WP, which a singular dbt test asserts for all 12,148 games.
 - **Leverage Index** (Tango): expected absolute WP swing of the next PA in a state, divided by the average swing. States are (inning ≤ 9+, half, outs, bases, run diff ±4). Sparse cells are shrunk toward their parent cell (empirical Bayes, 30 pseudo-PAs), then renormalized so the PA-weighted mean is exactly 1. Sanity checks against Tango's published table: bottom 9th, tied, empty, 0 out = 2.80 (Tango ≈ 2.4); bottom 9th, down 1, bases loaded, 2 out = 9.3 (≈ 10.9); first PA of the game = 1.03 (≈ 0.9). The 9+ bucket includes automatic-runner extra innings, which plausibly pushes late-tie values up versus pre-2020 tables.
-- **Leverage alignment.** For each team-season, the Spearman rank correlation (average ranks for ties) between reliever quality and average LI on entry, among relievers with 20+ appearances. Quality is K-BB%: it stabilizes quickly and, unlike ERA or WPA, is not mechanically driven by the leverage a pitcher is used in. Yankees: 0.06 (2022, 28th of 30) → 0.37 → 0.38 → 0.59 → 0.62 (2026, 8th of 30).
+- **Leverage alignment.** For each team-season, the Spearman rank correlation (average ranks for ties) between reliever quality and average LI on entry, among relievers with 20+ appearances. Quality is K-BB%: it stabilizes quickly and, unlike ERA or WPA, is not mechanically driven by the leverage a pitcher is used in. Yankees: 0.05 (2022, 28th of 30) → 0.37 → 0.38 → 0.59 → 0.62 (2026, 8th of 30).
 
 ## Testing strategy
 

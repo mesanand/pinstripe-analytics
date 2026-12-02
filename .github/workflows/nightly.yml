@@ -1,0 +1,120 @@
+name: nightly-refresh
+
+# In-season incremental refresh on real MLB data:
+#   extract (current season, skips landed games) -> load (checksum-incremental)
+#   -> dbt pass 1 (incremental fact) -> score --new-only (champion) -> dbt pass 2
+#   -> export a slim serving DuckDB for the dashboard.
+#
+# State (landing zone, warehouse, model registry) lives in the Actions cache.
+# Caches are immutable, so each run saves a new entry and restores the latest one
+# by prefix; GitHub evicts old entries automatically (10 GB per repo).
+# The very first run has no cache and performs the full backfill and training
+# (~40 min); later runs take a few minutes.
+#
+# Publishing the serving file is opt-in: set the repository variable
+# PUBLISH_SERVING=true to attach it to the rolling `serving-latest` release,
+# whose asset URL the hosted dashboard reads via PINSTRIPE_DUCKDB_PATH.
+
+on:
+  schedule:
+    - cron: "0 10 * 3-11 *"   # 10:00 UTC daily, March through November
+  workflow_dispatch:
+    inputs:
+      retrain:
+        description: "Retrain and re-score every season (full refresh of ml.*)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: nightly-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # only used by the opt-in release step
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e .
+
+      - name: Restore pipeline state
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/landing
+            data/warehouse
+            artifacts
+          key: pinstripe-state-${{ github.run_id }}
+          restore-keys: pinstripe-state-
+
+      - name: Seasons through the current year
+        run: |
+          year=$(date -u +%Y)
+          seasons=$(python -c "print(list(range(2022, $year + 1)))")
+          echo "CURRENT_SEASON=$year" >> "$GITHUB_ENV"
+          echo "PINSTRIPE__INGEST__SEASONS=$seasons" >> "$GITHUB_ENV"
+
+      - name: Extract
+        run: |
+          if [ -d data/landing/mlb ]; then
+            pinstripe extract --seasons "$CURRENT_SEASON"
+          else
+            pinstripe extract
+            pinstripe retrosheet
+          fi
+      - name: Load
+        run: pinstripe load
+      - name: dbt pass 1
+        run: pinstripe transform --stage pre
+      - name: Source freshness (warns when nothing new was loaded)
+        env:
+          PINSTRIPE_DUCKDB_PATH: ${{ github.workspace }}/data/warehouse/pinstripe.duckdb
+        run: dbt source freshness --project-dir transform --profiles-dir transform
+
+      - name: Train (first run or on request)
+        if: ${{ inputs.retrain || hashFiles('artifacts/models/champion.json') == '' }}
+        run: |
+          pinstripe train
+          echo "FULL_SCORE=1" >> "$GITHUB_ENV"
+      - name: Score
+        run: |
+          if [ "${FULL_SCORE:-0}" = "1" ]; then pinstripe score; else pinstripe score --new-only; fi
+      - name: dbt pass 2
+        run: pinstripe transform --stage post
+      - name: Export serving file
+        run: pinstripe export-serving
+
+      - name: Save pipeline state
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/landing
+            data/warehouse
+            artifacts
+          key: pinstripe-state-${{ github.run_id }}
+
+      - name: Upload serving file
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinstripe-serving
+          path: data/warehouse/pinstripe_serving.duckdb
+          retention-days: 14
+
+      - name: Publish serving file to the serving-latest release (opt-in)
+        if: ${{ vars.PUBLISH_SERVING == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view serving-latest >/dev/null 2>&1 || \
+            gh release create serving-latest --title "Dashboard data (latest)" \
+              --notes "Slim DuckDB built by the nightly workflow for the hosted dashboard." --latest=false
+          gh release upload serving-latest data/warehouse/pinstripe_serving.duckdb --clobber
