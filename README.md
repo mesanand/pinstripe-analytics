@@ -1,5 +1,8 @@
 # Pinstripe Analytics
 
+[![ci](https://github.com/mesanand/pinstripe-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/mesanand/pinstripe-analytics/actions/workflows/ci.yml)
+[![dbt docs](https://img.shields.io/badge/dbt%20docs-lineage%20%26%20tests-FF694B)](https://mesanand.github.io/pinstripe-analytics/)
+
 **MLB win probability, leverage, and Yankees bullpen usage, built as a production-style data pipeline.**
 
 Pinstripe ingests every regular-season plate appearance from the public MLB Stats API (plus Retrosheet game logs for cross-checking), models it in DuckDB with dbt, trains and validates a win-probability model in scikit-learn, derives Tom Tango's Leverage Index from that model, and uses it to answer one question about the Yankees:

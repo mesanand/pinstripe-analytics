@@ -59,7 +59,7 @@ tested locally (only 3.13 is installed here).
 ## Prioritized next steps
 
 1. **Publish and get CI green.** Create the GitHub repo, push, confirm the CI jobs pass (fix any 3.12-vs-3.13
-   differences). Enable Pages (Source: GitHub Actions) so `docs-pages` publishes dbt docs. Add CI + docs badges.
+   differences). Enable Pages (Source: GitHub Actions) so `docs-pages` publishes dbt docs. CI + docs badges are in the README.
    Set the repo owner as commit author (see CLAUDE.md).
 2. **Deploy the dashboard.** Run `nightly-refresh` once by hand (first run backfills, ~40 min), set
    `PUBLISH_SERVING=true`, re-run, then create the Streamlit Community Cloud app (`dashboard/app.py`) with
