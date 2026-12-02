@@ -39,9 +39,8 @@ Headline numbers (in README/ARCHITECTURE) were re-verified in session 2 from a f
 - `.gitattributes` forces LF so Linux CI sees the same files as Windows checkouts.
 - Tests: 43 unit + 6 end-to-end pass; ruff clean; `pinstripe run --synthetic` passes on Windows.
 
-**Not run yet (needs GitHub/Streamlit access):** neither workflow has executed on GitHub; Pages must be enabled
-(Settings -> Pages -> Source: GitHub Actions); the Streamlit app is not created. CI's Python 3.12 pin was not
-tested locally (only 3.13 is installed here).
+**Since then:** CI and Pages are green on GitHub (see next steps). `nightly-refresh` has not run yet and the
+Streamlit app is not created.
 
 ## What is stubbed, assumed, or not yet done
 
@@ -58,9 +57,10 @@ tested locally (only 3.13 is installed here).
 
 ## Prioritized next steps
 
-1. **Publish and get CI green.** Create the GitHub repo, push, confirm the CI jobs pass (fix any 3.12-vs-3.13
-   differences). Enable Pages (Source: GitHub Actions) so `docs-pages` publishes dbt docs. CI + docs badges are in the README.
-   Set the repo owner as commit author (see CLAUDE.md).
+1. ~~Publish and get CI green.~~ **Done 2026-12-01.** Public repo https://github.com/mesanand/pinstripe-analytics;
+   CI green on Python 3.12 (lint, unit, full synthetic pipeline, docs); dbt docs live at
+   https://mesanand.github.io/pinstripe-analytics/. Remaining nit: GitHub warns that `actions/*@v4`/`@v5` target
+   the deprecated Node 20 runtime; bump them when newer majors are available.
 2. **Deploy the dashboard.** Run `nightly-refresh` once by hand (first run backfills, ~40 min), set
    `PUBLISH_SERVING=true`, re-run, then create the Streamlit Community Cloud app (`dashboard/app.py`) with
    `PINSTRIPE_DUCKDB_PATH` = the `serving-latest` release asset URL. Add the live link to the README.
